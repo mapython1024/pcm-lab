@@ -1,0 +1,25 @@
+{
+  "name": "模拟信号数字化过程的仿真 · PCM LAB",
+  "short_name": "PCM LAB",
+  "description": "采样、量化、编码、重建与频谱混叠的交互式教学仿真，由 Python 标准库驱动。",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f6fb",
+  "theme_color": "#f5f6fb",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>模拟信号数字化过程的仿真 · PCM LAB</title>
+  <meta name="description" content="一个简洁、可交互的模拟信号数字化仿真实验：调节信号、采样、量化参数，观察采样、量化、编码与理想重建的波形和频谱变化。">
+  <meta name="theme-color" content="#f5f6fb">
+  <meta name="color-scheme" content="light">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="PCM LAB">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="static/styles.css">
+</head>
+<body>
+  <!-- 图标库 -->
+  <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+    <symbol id="i-wave" viewBox="0 0 24 24">
+      <path d="M2.5 12c1.9 0 2.4-6.2 4.7-6.2s2.7 12.4 4.9 12.4 2.6-12.4 4.8-12.4 2.6 6.2 4.6 6.2"/>
+    </symbol>
+    <symbol id="i-code" viewBox="0 0 24 24">
+      <path d="m8 8-4.5 4L8 16M16 8l4.5 4L16 16M13.6 5.5 10.4 18.5"/>
+    </symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24">
+      <path d="M4 7h8.2M16.2 7H20M4 12h2.6M10.6 12H20M4 17h10.6M18.6 17H20"/>
+      <circle cx="14.2" cy="7" r="2"/><circle cx="8.6" cy="12" r="2"/><circle cx="16.6" cy="17" r="2"/>
+    </symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24">
+      <rect x="6.8" y="5" width="3.6" height="14" rx="1.2" fill="currentColor" stroke="none"/>
+      <rect x="13.6" y="5" width="3.6" height="14" rx="1.2" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="i-play" viewBox="0 0 24 24">
+      <path d="M8 5.4 18.2 12 8 18.6V5.4Z" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24">
+      <path d="M4 5v5h5"/><path d="M5.2 15.4A8 8 0 1 0 7.3 6.7L4 10"/>
+    </symbol>
+    <symbol id="i-x" viewBox="0 0 24 24">
+      <path d="m6 6 12 12M18 6 6 18"/>
+    </symbol>
+    <symbol id="i-bulb" viewBox="0 0 24 24">
+      <path d="M9.2 18h5.6M10.4 21h3.2M12 3a6 6 0 0 0-3.7 10.7c.6.5.7 1 .7 1.8h6c0-.8.1-1.3.7-1.8A6 6 0 0 0 12 3Z"/>
+    </symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24">
+      <path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3ZM19 16l.7 2.1L22 19l-2.3.9L19 22l-.7-2.1L16 19l2.3-.9L19 16Z"/>
+    </symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24">
+      <path d="m9 6 6 6-6 6"/>
+    </symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24">
+      <path d="M5 12h14M13 6l6 6-6 6"/>
+    </symbol>
+    <symbol id="i-arrow-left" viewBox="0 0 24 24">
+      <path d="M19 12H5M11 6l-6 6 6 6"/>
+    </symbol>
+    <symbol id="i-check" viewBox="0 0 24 24">
+      <path d="m5 12.5 4.4 4.4L19 6.8"/>
+    </symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24">
+      <path d="M12 4 3.4 19.2h17.2L12 4Z"/><path d="M12 9.5v4.3M12 16.6v.2"/>
+    </symbol>
+    <symbol id="i-sampler" viewBox="0 0 24 24">
+      <path d="M4 18V9.5M8 18V6.5M12 18V12M16 18V8M20 18V4.5"/>
+    </symbol>
+    <symbol id="i-quant" viewBox="0 0 24 24">
+      <path d="M3 18h4v-3.2h4v-4h4V7h6"/>
+    </symbol>
+    <symbol id="i-recon" viewBox="0 0 24 24">
+      <path d="M2.5 15c2.2-5 4.4-5 6.5 0s4.3 5 6.5 0 4.3-5 6-1.6"/>
+      <path d="m17.2 5 .7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7.7-2Z"/>
+    </symbol>
+  </svg>
+
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 48 48">
+            <path d="M7 26c3.6-11 7.2-11 10.8 0s7.2 11 10.8 0S36 15 41 21" fill="none" stroke="rgba(255,255,255,.96)" stroke-width="2.4" stroke-linecap="round"/>
+            <g fill="#fff">
+              <circle cx="13" cy="22.5" r="1.8"/><circle cx="23" cy="25.5" r="1.8"/><circle cx="33" cy="21.5" r="1.8"/><circle cx="39" cy="20.4" r="1.4"/>
+            </g>
+          </svg>
+        </div>
+        <div class="brand-copy">
+          <p class="eyebrow"><span class="eyebrow-brand">PCM LAB</span><span class="eyebrow-sep"></span><span>通信原理 · 虚拟实验</span></p>
+          <h1>模拟信号数字化过程的仿真</h1>
+          <p class="subtitle">采样 · 量化 · 编码 · 重建<span class="subtitle-tail">，拖动参数，观察信号在每一步的变化。</span></p>
+        </div>
+      </div>
+      <div class="view-tabs" role="tablist" aria-label="实验视图">
+        <button type="button" class="view-tab is-active" id="tab-waves" role="tab" aria-selected="true" aria-controls="view-waves" data-view="waves">
+          <svg class="icon" aria-hidden="true"><use href="#i-wave"/></svg><span>波形实验</span>
+        </button>
+        <button type="button" class="view-tab" id="tab-code" role="tab" aria-selected="false" aria-controls="view-code" data-view="code" tabindex="-1">
+          <svg class="icon" aria-hidden="true"><use href="#i-code"/></svg><span>代码实验</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="backend-alert" id="backend-alert" role="alert" hidden>
+      <span>无法连接 Python 仿真服务。请在项目目录运行 <code>python app.py</code>，然后点击重试。</span>
+      <button type="button" id="retry-sim">重试</button>
+    </div>
+
+    <div class="workspace">
+      <!-- 参数面板 -->
+      <aside class="sidebar" id="sidebar" aria-label="参数控制">
+        <div class="sheet-grab" aria-hidden="true"></div>
+        <div class="side-head">
+          <div class="side-title">
+            <svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg>
+            <h2 id="side-title">参数控制</h2>
+          </div>
+          <div class="side-badges">
+            <span class="badge badge-type">PCM</span>
+            <span class="badge badge-run" id="run-badge"><span class="run-dot"></span><span id="run-label">运行中</span></span>
+          </div>
+          <button type="button" class="sheet-close" id="sheet-close" aria-label="关闭参数面板">
+            <svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>
+          </button>
+        </div>
+
+        <section class="ctrl-group" aria-labelledby="group-signal">
+          <div class="group-head">
+            <h3 id="group-signal">信号源</h3>
+            <span class="group-note" id="signal-note">单频正弦</span>
+          </div>
+          <div class="segmented" role="group" aria-label="信号类型">
+            <button type="button" class="seg-btn is-active" data-wave="sine" aria-pressed="true">正弦波</button>
+            <button type="button" class="seg-btn" data-wave="composite" aria-pressed="false">复合波</button>
+          </div>
+          <div class="slider-field">
+            <div class="slider-head">
+              <label for="range-f0">基波频率 <span class="sym">f<sub>0</sub></span></label>
+              <output class="slider-value" id="val-f0" for="range-f0">1.00 <small>Hz</small></output>
+            </div>
+            <input class="range" type="range" id="range-f0" min="0.30" max="1.20" step="0.01" value="1.00" data-param="f0" aria-label="基波频率，范围 0.30 到 1.20 赫兹">
+          </div>
+          <div class="slider-field">
+            <div class="slider-head">
+              <label for="range-A">信号幅度 <span class="sym">A</span></label>
+              <output class="slider-value" id="val-A" for="range-A">0.80</output>
+            </div>
+            <input class="range" type="range" id="range-A" min="0.20" max="1.00" step="0.01" value="0.80" data-param="A" aria-label="信号幅度，范围 0.20 到 1.00">
+          </div>
+        </section>
+
+        <section class="ctrl-group" aria-labelledby="group-sampling">
+          <div class="group-head">
+            <h3 id="group-sampling">采样</h3>
+            <span class="group-note" id="sampling-note">f<sub>max</sub> = 1.00 Hz</span>
+          </div>
+          <div class="slider-field">
+            <div class="slider-head">
+              <label for="range-fs">采样频率 <span class="sym">f<sub>s</sub></span></label>
+              <output class="slider-value" id="val-fs" for="range-fs">8.0 <small>Hz</small></output>
+            </div>
+            <input class="range" type="range" id="range-fs" min="0.50" max="20.00" step="0.10" value="8.0" data-param="fs" aria-label="采样频率，范围 0.5 到 20 赫兹">
+          </div>
+        </section>
+
+        <section class="ctrl-group" aria-labelledby="group-quant">
+          <div class="group-head">
+            <h3 id="group-quant">量化与编码</h3>
+            <span class="group-note" id="quant-note">均匀量化</span>
+          </div>
+          <div class="slider-field">
+            <div class="slider-head">
+              <label for="range-bits">量化位数 <span class="sym">n</span></label>
+              <output class="slider-value" id="val-bits" for="range-bits">4 <small>bit</small></output>
+            </div>
+            <input class="range" type="range" id="range-bits" min="2" max="8" step="1" value="4" data-param="bits" aria-label="量化位数，范围 2 到 8 位">
+          </div>
+          <div class="segmented" role="group" aria-label="量化方式">
+            <button type="button" class="seg-btn is-active" data-law="uniform" aria-pressed="true">均匀量化</button>
+            <button type="button" class="seg-btn" data-law="mu-law" aria-pressed="false" title="μ律压扩，μ = 255">μ律压扩</button>
+          </div>
+        </section>
+
+        <div class="control-actions">
+          <button type="button" class="btn-primary" id="btn-play" aria-pressed="false">
+            <svg class="icon" aria-hidden="true"><use id="play-icon" href="#i-pause"/></svg>
+            <span id="play-label">暂停</span>
+          </button>
+          <button type="button" class="btn-secondary" id="btn-reset">
+            <svg class="icon" aria-hidden="true"><use href="#i-reset"/></svg>
+            <span>重置</span>
+          </button>
+        </div>
+
+        <div class="side-divider"></div>
+
+        <div class="fit-banner" id="fit-banner" data-state="ok" role="status">
+          <span class="fit-icon"><svg class="icon" aria-hidden="true"><use id="fit-icon" href="#i-check"/></svg></span>
+          <span id="fit-text">满足采样定理</span>
+        </div>
+
+        <dl class="metrics" aria-label="实时仿真指标">
+          <div class="metric">
+            <dt>采样比 <span class="m-sym">fs / fmax</span></dt>
+            <dd id="metric-ratio">8.0×</dd>
+          </div>
+          <div class="metric">
+            <dt>量化级数 <span class="m-sym">L</span></dt>
+            <dd id="metric-levels">16 级</dd>
+          </div>
+          <div class="metric">
+            <dt>量化信噪比 <span class="m-sym">SQNR</span></dt>
+            <dd id="metric-sqnr">25.8 dB</dd>
+          </div>
+          <div class="metric">
+            <dt>重建误差 <span class="m-sym">RMSE</span></dt>
+            <dd id="metric-rmse">0.029</dd>
+          </div>
+          <div class="metric">
+            <dt>PCM 码率</dt>
+            <dd id="metric-bitrate">32 bit/s</dd>
+          </div>
+        </dl>
+
+        <div class="side-hint">
+          <svg class="icon" aria-hidden="true"><use href="#i-bulb"/></svg>
+          <div>
+            <span class="hint-title">提示</span>
+            <p id="hint-text">试着把 fs 调到 2fmax 以下，观察频谱中的镜像如何落入通带。</p>
+          </div>
+        </div>
+      </aside>
+
+      <main class="main">
+        <!-- 波形视图 -->
+        <section class="view is-active" id="view-waves" role="tabpanel" aria-labelledby="tab-waves">
+          <div class="pipeline" aria-label="信号链概览">
+            <button type="button" class="pipe-node" data-target="card-sample" title="查看模拟输入与采样">
+              <span class="pipe-icon tone-teal"><svg class="icon" aria-hidden="true"><use href="#i-wave"/></svg></span>
+              <span class="pipe-copy"><span class="pipe-label">模拟信号</span><span class="pipe-value" id="pipe-signal">正弦 · 1.00 Hz</span></span>
+            </button>
+            <span class="pipe-arrow" aria-hidden="true"><svg class="icon"><use href="#i-chevron"/></svg></span>
+            <button type="button" class="pipe-node" data-target="card-sample" title="查看采样">
+              <span class="pipe-icon tone-indigo"><svg class="icon" aria-hidden="true"><use href="#i-sampler"/></svg></span>
+              <span class="pipe-copy"><span class="pipe-label">采样</span><span class="pipe-value" id="pipe-sampling">8.0 Hz</span></span>
+            </button>
+            <span class="pipe-arrow" aria-hidden="true"><svg class="icon"><use href="#i-chevron"/></svg></span>
+            <button type="button" class="pipe-node" data-target="card-quant" title="查看量化">
+              <span class="pipe-icon tone-amber"><svg class="icon" aria-hidden="true"><use href="#i-quant"/></svg></span>
+              <span class="pipe-copy"><span class="pipe-label">量化</span><span class="pipe-value" id="pipe-quant">4 bit · 16 级</span></span>
+            </button>
+            <span class="pipe-arrow" aria-hidden="true"><svg class="icon"><use href="#i-chevron"/></svg></span>
+            <button type="button" class="pipe-node" data-target="card-quant" title="查看 PCM 码流">
+              <span class="pipe-icon tone-violet"><svg class="icon" aria-hidden="true"><use href="#i-code"/></svg></span>
+              <span class="pipe-copy"><span class="pipe-label">编码</span><span class="pipe-value" id="pipe-encode">32 bit/s</span></span>
+            </button>
+            <span class="pipe-arrow" aria-hidden="true"><svg class="icon"><use href="#i-chevron"/></svg></span>
+            <button type="button" class="pipe-node" data-target="card-recon" title="查看 PCM 重建">
+              <span class="pipe-icon tone-teal"><svg class="icon" aria-hidden="true"><use href="#i-recon"/></svg></span>
+              <span class="pipe-copy"><span class="pipe-label">重建</span><span class="pipe-value" id="pipe-recon">RMSE 0.029</span></span>
+            </button>
+          </div>
+
+          <div class="preset-row">
+            <span class="preset-label"><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg>快速实验</span>
+            <div class="preset-scroll" role="group" aria-label="快速实验预设">
+              <button type="button" class="preset-chip is-active" data-preset="standard" aria-pressed="true">标准 PCM</button>
+              <button type="button" class="preset-chip" data-preset="alias" aria-pressed="false">欠采样混叠</button>
+              <button type="button" class="preset-chip" data-preset="coarse" aria-pressed="false">粗量化</button>
+              <button type="button" class="preset-chip" data-preset="mulaw" aria-pressed="false">μ律压扩</button>
+              <button type="button" class="preset-chip" data-preset="composite" aria-pressed="false">复合波</button>
+              <button type="button" class="preset-chip" data-preset="hifi" aria-pressed="false">高保真</button>
+            </div>
+          </div>
+
+          <div class="charts-grid">
+            <!-- 01 模拟输入与采样 -->
+            <article class="chart-card" id="card-sample">
+              <header class="chart-head">
+                <div class="chart-heading">
+                  <span class="step-badge tone-teal">01</span>
+                  <div class="chart-titles">
+                    <h2>模拟输入与采样</h2>
+                    <p>连续信号 x(t) 在等间隔时刻被抽取为样本</p>
+                  </div>
+                </div>
+                <div class="legend" aria-label="图例">
+                  <span class="legend-item"><span class="legend-line c-teal"></span>x(t)</span>
+                  <span class="legend-item"><span class="legend-dot c-indigo"></span>采样值</span>
+                </div>
+              </header>
+              <div class="chart-wrap" id="chart-sample" role="img" aria-label="模拟信号与采样点波形"></div>
+              <footer class="chart-foot">
+                <span class="foot-status" id="sample-status" data-state="ok"><span class="foot-dot"></span><span id="sample-status-text">满足采样定理</span></span>
+                <span class="foot-chip" id="sample-count">25 个采样点</span>
+              </footer>
+            </article>
+
+            <!-- 02 量化与编码 -->
+            <article class="chart-card" id="card-quant">
+              <header class="chart-head">
+                <div class="chart-heading">
+                  <span class="step-badge tone-amber">02</span>
+                  <div class="chart-titles">
+                    <h2>量化与编码</h2>
+                    <p>样本被映射到最近的量化级，并写成二进制码字</p>
+                  </div>
+                </div>
+                <div class="legend" aria-label="图例">
+                  <span class="legend-item"><span class="legend-line dashed c-slate"></span>原始 x(t)</span>
+                  <span class="legend-item"><span class="legend-line c-amber"></span>量化保持 q[n]</span>
+                </div>
+              </header>
+              <div class="chart-wrap" id="chart-quant" role="img" aria-label="量化保持波形与原始信号对比"></div>
+              <footer class="chart-foot pcm-foot">
+                <span class="foot-label">PCM 码流</span>
+                <div class="bitline" id="bitline" aria-label="前 6 个采样点的二进制码字"></div>
+                <button type="button" class="text-link" data-goto-code>查看代码<svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></button>
+              </footer>
+            </article>
+
+            <!-- 03 重建 -->
+            <article class="chart-card" id="card-recon">
+              <header class="chart-head">
+                <div class="chart-heading">
+                  <span class="step-badge tone-indigo">03</span>
+                  <div class="chart-titles">
+                    <h2>PCM 重建</h2>
+                    <p>理想低通对量化样本插值，恢复连续信号</p>
+                  </div>
+                </div>
+                <div class="legend" aria-label="图例">
+                  <span class="legend-item"><span class="legend-line dashed c-slate"></span>原始 x(t)</span>
+                  <span class="legend-item"><span class="legend-line c-teal-soft"></span>零阶保持</span>
+                  <span class="legend-item"><span class="legend-line c-teal"></span>理想重建</span>
+                </div>
+              </header>
+              <div class="chart-wrap" id="chart-recon" role="img" aria-label="原始信号、零阶保持与理想重建波形对比"></div>
+              <footer class="chart-foot">
+                <span class="foot-chip">RMSE <span id="recon-rmse">0.029</span></span>
+                <span class="foot-note" id="recon-note">理想低通截止 fs / 2 = 4.0 Hz</span>
+              </footer>
+            </article>
+
+            <!-- 04 频谱 -->
+            <article class="chart-card" id="card-spectrum">
+              <header class="chart-head">
+                <div class="chart-heading">
+                  <span class="step-badge tone-pink">04</span>
+                  <div class="chart-titles">
+                    <h2>频谱与混叠</h2>
+                    <p>采样使基带频谱以 fs 为周期延拓</p>
+                  </div>
+                </div>
+                <div class="legend" aria-label="图例">
+                  <span class="legend-item"><span class="legend-line c-teal"></span>基带</span>
+                  <span class="legend-item"><span class="legend-line c-violet"></span>镜像</span>
+                  <span class="legend-item"><span class="legend-line c-pink"></span>混叠</span>
+                </div>
+              </header>
+              <div class="chart-wrap" id="chart-spectrum" role="img" aria-label="采样前后频谱与混叠示意图"></div>
+              <footer class="chart-foot">
+                <span class="foot-status" id="spectrum-status" data-state="ok"><span class="foot-dot"></span><span id="spectrum-status-text">频谱无混叠</span></span>
+                <span class="foot-chip" id="nyquist-chip">fs / 2 = 4.0 Hz</span>
+              </footer>
+            </article>
+          </div>
+
+          <div class="theory-bar" aria-label="原理速查">
+            <span class="theory-label"><svg class="icon" aria-hidden="true"><use href="#i-bulb"/></svg>原理速查</span>
+            <span><b>采样定理</b> <code>fs &gt; 2fmax</code></span>
+            <span><b>均匀量化间隔</b> <code>Δ = 2A / 2<sup>n</sup></code></span>
+            <span><b>均匀量化信噪比</b> <code>SQNR ≈ 6.02n + 1.76 dB</code></span>
+            <span><b>理想重建</b> <code>低通截止 fs / 2</code></span>
+          </div>
+        </section>
+
+        <!-- 代码视图 -->
+        <section class="view" id="view-code" role="tabpanel" aria-labelledby="tab-code" hidden>
+          <div class="code-layout">
+            <article class="code-card">
+              <header class="code-top">
+                <div class="win-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+                <div class="code-file"><span class="js-tag">PY</span><strong>sim-pcm.py</strong></div>
+                <span class="code-live"><i></i>实时同步</span>
+                <span class="code-help code-help-wide">点击高亮参数即可修改 · Enter 确认 / Esc 取消</span>
+                <span class="code-help code-help-narrow">点按高亮参数即可修改</span>
+              </header>
+              <div class="code-scroll" id="code-scroll" tabindex="0" role="region" aria-label="sim-pcm.py 代码，高亮参数可点击修改">
+                <div class="code-lines" id="code-lines"></div>
+              </div>
+            </article>
+
+            <aside class="runtime-card" aria-label="实时运行输出">
+              <header class="runtime-head">
+                <div>
+                  <p class="runtime-eyebrow">PYTHON RUNTIME OUTPUT</p>
+                  <h2>实时运行输出</h2>
+                </div>
+                <span class="run-chip"><i></i>同步</span>
+              </header>
+
+              <div class="rt-stats">
+                <div class="rt-stat">
+                  <span class="rt-label">采样状态</span>
+                  <span class="rt-value" id="rt-status" data-state="ok">正常</span>
+                </div>
+                <div class="rt-stat">
+                  <span class="rt-label">量化信噪比</span>
+                  <span class="rt-value" id="rt-sqnr">25.8 <small>dB</small></span>
+                </div>
+                <div class="rt-stat">
+                  <span class="rt-label">PCM 码率</span>
+                  <span class="rt-value" id="rt-bitrate">32 <small>bit/s</small></span>
+                </div>
+                <div class="rt-stat">
+                  <span class="rt-label">重建 RMSE</span>
+                  <span class="rt-value" id="rt-rmse">0.029</span>
+                </div>
+              </div>
+
+              <section class="runtime-section">
+                <div class="runtime-sec-head">
+                  <h3>PCM 码流</h3>
+                  <span id="runtime-code-note">前 6 个采样点</span>
+                </div>
+                <div class="bit-cells" id="runtime-bits"></div>
+              </section>
+
+              <section class="runtime-section">
+                <div class="runtime-sec-head">
+                  <h3>采样点数据</h3>
+                  <span>前 5 个</span>
+                </div>
+                <div class="runtime-table-wrap">
+                  <table class="runtime-table">
+                    <thead><tr><th>n</th><th>t / s</th><th>x[n]</th><th>q[n]</th></tr></thead>
+                    <tbody id="runtime-table-body"></tbody>
+                  </table>
+                </div>
+              </section>
+
+              <p class="runtime-note" id="runtime-note"></p>
+              <button type="button" class="runtime-btn" data-goto-waves>
+                <svg class="icon" aria-hidden="true"><use href="#i-arrow-left"/></svg>返回波形实验
+              </button>
+            </aside>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <button type="button" class="param-fab" id="param-fab" aria-controls="sidebar" aria-expanded="false">
+    <span class="fab-icon"><svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg></span>
+    <span class="fab-copy"><strong>调节参数</strong><small id="fab-summary">fs 8.0 Hz · 4 bit</small></span>
+    <svg class="icon fab-chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
+  </button>
+
+  <div class="scrim" id="scrim" aria-hidden="true"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <noscript>
+    <div class="noscript">这个交互实验需要启用 JavaScript。请在浏览器设置中允许 JavaScript 后重新打开页面。</div>
+  </noscript>
+
+  <script src="static/app.js" defer></script>
+</body>
+</html>
